@@ -1,0 +1,67 @@
+# app.py
+import streamlit as st
+import numpy as np
+import joblib
+import os
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+
+# -------------------------------
+# Step 1: Train and Save Model
+# -------------------------------
+MODEL_FILE = "iris_model.pkl"
+
+if not os.path.exists(MODEL_FILE):
+    # Load dataset
+    iris = load_iris()
+    X, y = iris.data, iris.target
+
+    # Split data
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=42
+    )
+
+    # Train model
+    model = RandomForestClassifier(n_estimators=100, random_state=42)
+    model.fit(X_train, y_train)
+
+    # Evaluate model
+    y_pred = model.predict(X_test)
+    acc = accuracy_score(y_test, y_pred)
+    print(f"Model trained with accuracy: {acc*100:.2f}%")
+
+    # Save model
+    joblib.dump((model, iris.target_names), MODEL_FILE)
+
+# Load saved model
+model, target_names = joblib.load(MODEL_FILE)
+
+# -------------------------------
+# Step 2: Streamlit Web App
+# -------------------------------
+st.set_page_config(page_title="Iris Flower Classifier", page_icon="🌸")
+
+st.title("🌸 Iris Flower Classification App")
+st.write("Enter flower measurements to predict species")
+
+# Input fields
+sepal_length = st.number_input("Sepal Length (cm)", min_value=0.0, max_value=10.0, step=0.1)
+sepal_width = st.number_input("Sepal Width (cm)", min_value=0.0, max_value=10.0, step=0.1)
+petal_length = st.number_input("Petal Length (cm)", min_value=0.0, max_value=10.0, step=0.1)
+petal_width = st.number_input("Petal Width (cm)", min_value=0.0, max_value=10.0, step=0.1)
+
+# Prediction button
+if st.button("🔍 Predict"):
+    features = np.array([[sepal_length, sepal_width, petal_length, petal_width]])
+    prediction = model.predict(features)[0]
+    species = target_names[prediction]
+
+    st.success(f"🌼 Predicted Species: **{species}**")
+
+    # Optional: Show probabilities
+    probs = model.predict_proba(features)[0]
+    st.write("### Prediction Probabilities:")
+    for name, prob in zip(target_names, probs):
+        st.write(f"- {name}: {prob*100:.2f}%")
